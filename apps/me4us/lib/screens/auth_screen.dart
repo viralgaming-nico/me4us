@@ -2,11 +2,14 @@ import 'package:core_auth/core_auth.dart';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 
+import '../language.dart';
 import '../theme.dart';
+import 'password_field.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.auth});
+  const AuthScreen({super.key, required this.auth, required this.language});
   final AuthRepository auth;
+  final LanguageController language;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -39,6 +42,28 @@ class _AuthScreenState extends State<AuthScreen> {
       // The session arrives through the auth stream when the browser returns to the app.
     } catch (_) {
       if (mounted) setState(() => _message = l.authGoogleFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _forgot() async {
+    final l = AppLocalizations.of(context);
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      setState(() => _message = l.forgotNeedEmail);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      await widget.auth.sendPasswordReset(email);
+      // Same message whether or not the email has an account.
+      if (mounted) setState(() => _message = l.forgotSent);
+    } catch (_) {
+      if (mounted) setState(() => _message = l.errConnection);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -99,6 +124,11 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: LanguageMenu(controller: widget.language, phoneLabel: l.phoneLanguage),
+                  ),
+                  const SizedBox(height: 8),
                   const Center(child: Wordmark(size: 44)),
                   const SizedBox(height: 4),
                   Center(child: Text(l.tagline)),
@@ -119,13 +149,21 @@ class _AuthScreenState extends State<AuthScreen> {
                     decoration: InputDecoration(labelText: l.email),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
+                  PasswordField(
+                    key: const Key('password'),
                     controller: _password,
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _busy ? null : _submit(),
-                    decoration: InputDecoration(labelText: l.password),
+                    label: l.password,
+                    onSubmitted: _busy ? null : _submit,
                   ),
+                  if (!_creating)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        key: const Key('forgot-password'),
+                        onPressed: _busy ? null : _forgot,
+                        child: Text(l.forgotPassword),
+                      ),
+                    ),
                   if (_message != null) ...[
                     const SizedBox(height: 12),
                     Text(_message!, key: const Key('auth-message')),

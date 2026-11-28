@@ -7,6 +7,7 @@ import 'package:feat_me/feat_me.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:me4us/app.dart';
+import 'package:me4us/language.dart';
 import 'package:me4us/reminders.dart';
 
 class FakeAuth implements AuthRepository {
@@ -50,6 +51,25 @@ class FakeAuth implements AuthRepository {
     googleStarted = true;
     _set(const AuthUser(uid: 'g', email: 'g@gmail.test'));
   }
+
+  final resets = <String>[];
+  final _recovery = StreamController<void>.broadcast();
+  String? newPassword;
+
+  @override
+  Future<void> sendPasswordReset(String email) async => resets.add(email);
+
+  @override
+  Stream<void> get passwordRecovery => _recovery.stream;
+
+  /// Simulates opening a reset link: signed in, then the recovery event.
+  void openResetLink(String uid) {
+    _set(AuthUser(uid: uid));
+    _recovery.add(null);
+  }
+
+  @override
+  Future<void> updatePassword(String password) async => newPassword = password;
 
   @override
   Future<void> signOut() async => _set(null);
@@ -183,10 +203,10 @@ Future<void> openUs(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-Future<void> pumpApp(WidgetTester t, FakeAuth auth, FakeUnions unions, {Locale? locale}) async {
+Future<void> pumpApp(WidgetTester t, FakeAuth auth, FakeUnions unions, {Locale? locale, LanguageController? language}) async {
   if (locale != null) t.platformDispatcher.localesTestValue = [locale];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
-  await t.pumpWidget(Me4UsApp(auth: auth, unions: unions, meFor: (_) => EmptyMe(), couple: LockedCouple(), reminders: NoReminders()));
+  await t.pumpWidget(Me4UsApp(auth: auth, unions: unions, meFor: (_) => EmptyMe(), couple: LockedCouple(), reminders: NoReminders(), language: language ?? LanguageController()));
   await t.pumpAndSettle();
 }
 
@@ -375,5 +395,66 @@ void main() {
     await t.tap(find.byKey(const Key('open-nudges')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('paywall')), findsOneWidget);
+  });
+
+  testWidgets('language menu switches the app to Spanish and back to English', (t) async {
+    final lang = LanguageController();
+    await pumpApp(t, FakeAuth(), FakeUnions(World(), 'a'), language: lang);
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+    await t.tap(find.byKey(const Key('language-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Español').last);
+    await t.pumpAndSettle();
+    expect(lang.value, const Locale('es'));
+    expect(find.widgetWithText(FilledButton, 'Iniciar sesión'), findsOneWidget);
+    await t.tap(find.byKey(const Key('language-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('English').last);
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
+  });
+
+  testWidgets('eye button shows and hides the password', (t) async {
+    await pumpApp(t, FakeAuth(), FakeUnions(World(), 'a'));
+    TextField box() => t.widget<TextField>(find.descendant(of: find.byKey(const Key('password')), matching: find.byType(TextField)));
+    expect(box().obscureText, isTrue);
+    await t.tap(find.byKey(const Key('toggle-password')));
+    await t.pump();
+    expect(box().obscureText, isFalse);
+    await t.tap(find.byKey(const Key('toggle-password')));
+    await t.pump();
+    expect(box().obscureText, isTrue);
+  });
+
+  testWidgets('forgot password: needs an email, then sends a reset link', (t) async {
+    final auth = FakeAuth();
+    await pumpApp(t, auth, FakeUnions(World(), 'a'));
+    await t.tap(find.byKey(const Key('forgot-password')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Type your email above'), findsOneWidget);
+    expect(auth.resets, isEmpty);
+    await t.enterText(find.widgetWithText(TextField, 'Email'), ' a@test.dev ');
+    await t.tap(find.byKey(const Key('forgot-password')));
+    await t.pumpAndSettle();
+    expect(auth.resets, ['a@test.dev']);
+    expect(find.textContaining('we sent a link'), findsOneWidget);
+  });
+
+  testWidgets('opening a reset link asks for a new password, then continues into the app', (t) async {
+    final auth = FakeAuth();
+    await pumpApp(t, auth, FakeUnions(World(), 'a'));
+    auth.openResetLink('a');
+    await t.pumpAndSettle();
+    expect(find.text('Choose a new password'), findsOneWidget);
+    await t.enterText(find.descendant(of: find.byKey(const Key('new-password')), matching: find.byType(TextField)), '123');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('new-password-message')), findsOneWidget);
+    await t.enterText(find.descendant(of: find.byKey(const Key('new-password')), matching: find.byType(TextField)), 'better-pass');
+    await t.tap(find.widgetWithText(FilledButton, 'Save'));
+    await t.pumpAndSettle();
+    expect(auth.newPassword, 'better-pass');
+    expect(find.text('Choose a new password'), findsNothing);
+    expect(find.text('Daily check-in'), findsOneWidget); // landed on Me
   });
 }

@@ -222,4 +222,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String reminderInMinutes(int n) {
     return 'Starts in $n min';
   }
+
+  @override
+  String get phoneLanguage => 'Phone language';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get forgotNeedEmail =>
+      'Type your email above, then tap \"Forgot password?\" again.';
+
+  @override
+  String get forgotSent =>
+      'If that email has an account, we sent a link to reset the password.';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get newPasswordTitle => 'Choose a new password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get passwordTooShort => 'Use at least 6 characters.';
+
+  @override
+  String get newPasswordFailed => 'Couldn\'t save the new password. Try again.';
 }

@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:core_auth/core_auth.dart';
 import 'package:core_union/core_union.dart';
 import 'package:feat_couple/feat_couple.dart';
 import 'package:feat_me/feat_me.dart';
 import 'package:flutter/material.dart';
 import 'l10n/app_localizations.dart';
+import 'language.dart';
 import 'reminders.dart';
 
 import 'screens/auth_screen.dart';
 import 'screens/doors_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/new_password_screen.dart';
 import 'screens/pairing_screen.dart';
 import 'theme.dart';
 
@@ -23,6 +27,7 @@ class Me4UsApp extends StatelessWidget {
     required this.meFor,
     required this.couple,
     required this.reminders,
+    required this.language,
   });
 
   final AuthRepository auth;
@@ -30,26 +35,39 @@ class Me4UsApp extends StatelessWidget {
   final MeRepositoryFor meFor;
   final CoupleRepository couple;
   final ReminderScheduler reminders;
+  final LanguageController language;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'me4us',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      localizationsDelegates: const [
-        ...AppLocalizations.localizationsDelegates,
-        MeLocalizations.delegate,
-        CoupleLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: SessionGate(auth: auth, unions: unions, meFor: meFor, couple: couple, reminders: reminders),
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: language,
+      builder: (context, locale, _) => MaterialApp(
+        title: 'me4us',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        locale: locale, // null = follow the phone
+        localizationsDelegates: const [
+          ...AppLocalizations.localizationsDelegates,
+          MeLocalizations.delegate,
+          CoupleLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: SessionGate(
+          auth: auth,
+          unions: unions,
+          meFor: meFor,
+          couple: couple,
+          reminders: reminders,
+          language: language,
+        ),
+      ),
     );
   }
 }
 
-/// Signed out -> sign in. Signed in -> [MainShell].
-class SessionGate extends StatelessWidget {
+/// Signed out -> sign in. Arrived through a password-reset link -> choose a new password.
+/// Signed in -> [MainShell].
+class SessionGate extends StatefulWidget {
   const SessionGate({
     super.key,
     required this.auth,
@@ -57,6 +75,7 @@ class SessionGate extends StatelessWidget {
     required this.meFor,
     required this.couple,
     required this.reminders,
+    required this.language,
   });
 
   final AuthRepository auth;
@@ -64,22 +83,49 @@ class SessionGate extends StatelessWidget {
   final MeRepositoryFor meFor;
   final CoupleRepository couple;
   final ReminderScheduler reminders;
+  final LanguageController language;
+
+  @override
+  State<SessionGate> createState() => _SessionGateState();
+}
+
+class _SessionGateState extends State<SessionGate> {
+  StreamSubscription<void>? _recoverySub;
+  bool _recovering = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _recoverySub = widget.auth.passwordRecovery.listen((_) {
+      if (mounted) setState(() => _recovering = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _recoverySub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final auth = widget.auth;
     return StreamBuilder<AuthUser?>(
       initialData: auth.currentUser,
       stream: auth.authState,
       builder: (context, snap) {
         final user = snap.data;
-        if (user == null) return AuthScreen(auth: auth);
+        if (user == null) return AuthScreen(auth: auth, language: widget.language);
+        if (_recovering) {
+          return NewPasswordScreen(auth: auth, onDone: () => setState(() => _recovering = false));
+        }
         return MainShell(
           key: ValueKey(user.uid),
           user: user,
-          unions: unions,
-          me: meFor(user.uid),
-          couple: couple,
-          reminders: reminders,
+          unions: widget.unions,
+          me: widget.meFor(user.uid),
+          couple: widget.couple,
+          reminders: widget.reminders,
           onSignOut: auth.signOut,
         );
       },

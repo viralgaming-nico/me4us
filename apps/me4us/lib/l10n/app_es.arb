@@ -65,5 +65,15 @@
   "nudges": "Toques",
   "reminderInHour": "Empieza en 1 hora",
   "reminderInDay": "Empieza en 1 día",
-  "reminderInMinutes": "Empieza en {n} min"
+  "reminderInMinutes": "Empieza en {n} min",
+  "phoneLanguage": "Idioma del teléfono",
+  "forgotPassword": "¿Olvidaste la contraseña?",
+  "forgotNeedEmail": "Escribí tu correo arriba y tocá \"¿Olvidaste la contraseña?\" de nuevo.",
+  "forgotSent": "Si ese correo tiene una cuenta, te mandamos un enlace para cambiar la contraseña.",
+  "showPassword": "Mostrar contraseña",
+  "hidePassword": "Ocultar contraseña",
+  "newPasswordTitle": "Elegí una contraseña nueva",
+  "newPassword": "Contraseña nueva",
+  "passwordTooShort": "Usá al menos 6 caracteres.",
+  "newPasswordFailed": "No se pudo guardar la contraseña nueva. Probá de nuevo."
 }

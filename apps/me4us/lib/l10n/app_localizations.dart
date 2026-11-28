@@ -493,6 +493,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Starts in {n} min'**
   String reminderInMinutes(int n);
+
+  /// No description provided for @phoneLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone language'**
+  String get phoneLanguage;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @forgotNeedEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your email above, then tap \"Forgot password?\" again.'**
+  String get forgotNeedEmail;
+
+  /// No description provided for @forgotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If that email has an account, we sent a link to reset the password.'**
+  String get forgotSent;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @newPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get newPasswordTitle;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 6 characters.'**
+  String get passwordTooShort;
+
+  /// No description provided for @newPasswordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the new password. Try again.'**
+  String get newPasswordFailed;
 }
 
 class _AppLocalizationsDelegate

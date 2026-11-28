@@ -67,5 +67,15 @@
   "reminderInHour": "Starts in 1 hour",
   "reminderInDay": "Starts in 1 day",
   "reminderInMinutes": "Starts in {n} min",
-  "@reminderInMinutes": { "placeholders": { "n": { "type": "int" } } }
+  "@reminderInMinutes": { "placeholders": { "n": { "type": "int" } } },
+  "phoneLanguage": "Phone language",
+  "forgotPassword": "Forgot password?",
+  "forgotNeedEmail": "Type your email above, then tap \"Forgot password?\" again.",
+  "forgotSent": "If that email has an account, we sent a link to reset the password.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "newPasswordTitle": "Choose a new password",
+  "newPassword": "New password",
+  "passwordTooShort": "Use at least 6 characters.",
+  "newPasswordFailed": "Couldn't save the new password. Try again."
 }

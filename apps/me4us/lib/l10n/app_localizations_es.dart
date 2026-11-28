@@ -225,4 +225,37 @@ class AppLocalizationsEs extends AppLocalizations {
   String reminderInMinutes(int n) {
     return 'Empieza en $n min';
   }
+
+  @override
+  String get phoneLanguage => 'Idioma del teléfono';
+
+  @override
+  String get forgotPassword => '¿Olvidaste la contraseña?';
+
+  @override
+  String get forgotNeedEmail =>
+      'Escribí tu correo arriba y tocá \"¿Olvidaste la contraseña?\" de nuevo.';
+
+  @override
+  String get forgotSent =>
+      'Si ese correo tiene una cuenta, te mandamos un enlace para cambiar la contraseña.';
+
+  @override
+  String get showPassword => 'Mostrar contraseña';
+
+  @override
+  String get hidePassword => 'Ocultar contraseña';
+
+  @override
+  String get newPasswordTitle => 'Elegí una contraseña nueva';
+
+  @override
+  String get newPassword => 'Contraseña nueva';
+
+  @override
+  String get passwordTooShort => 'Usá al menos 6 caracteres.';
+
+  @override
+  String get newPasswordFailed =>
+      'No se pudo guardar la contraseña nueva. Probá de nuevo.';
 }

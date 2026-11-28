@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'language.dart';
 import 'reminders.dart';
 import 'supabase_config.dart';
 
@@ -13,11 +14,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
   final client = Supabase.instance.client;
+  final language = await LanguageController.load();
   runApp(Me4UsApp(
     auth: SupabaseAuthRepository(client),
     unions: SupabaseUnionRepository(client),
     meFor: (uid) => SupabaseMeRepository(client, uid),
     couple: SupabaseCoupleRepository(client),
     reminders: PhoneReminders(),
+    language: language,
   ));
 }
