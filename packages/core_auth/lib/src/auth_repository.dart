@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthUser {
@@ -5,6 +6,14 @@ class AuthUser {
   final String uid;
   final String? email;
   final String? displayName;
+}
+
+/// Sign-up worked but the project requires the email to be confirmed before a session exists.
+class EmailConfirmationRequired implements Exception {
+  const EmailConfirmationRequired();
+
+  @override
+  String toString() => 'EmailConfirmationRequired';
 }
 
 abstract class AuthRepository {
@@ -20,6 +29,20 @@ abstract class AuthRepository {
     required String password,
     String? displayName,
   });
+
+  /// Starts Google sign-in in the browser. Completes when the browser opens;
+  /// the session arrives later through [authState] via the app's deep link.
+  Future<void> signInWithGoogle();
+
+  /// Emails a reset link. Opening it signs the person in and fires [passwordRecovery].
+  /// Says nothing about whether the email has an account.
+  Future<void> sendPasswordReset(String email);
+
+  /// Fires when the person arrives through a password-reset link.
+  Stream<void> get passwordRecovery;
+
+  /// Sets a new password for the signed-in person (after a reset link).
+  Future<void> updatePassword(String password);
 
   Future<void> signOut();
 }
@@ -61,10 +84,38 @@ class SupabaseAuthRepository implements AuthRepository {
       password: password,
       data: displayName == null ? null : {'display_name': displayName},
     );
-    final user = _map(r.user);
-    if (user == null) throw StateError('Sign-up returned no user.');
-    return user;
+    if (r.session == null) throw const EmailConfirmationRequired();
+    return _map(r.user)!;
   }
+
+  /// Deep link Supabase redirects to after Google sign-in and password resets. Must match the
+  /// intent filter in apps/me4us/android/app/src/main/AndroidManifest.xml and the dashboard's
+  /// Redirect URLs.
+  static const redirectUrl = 'com.viral.me4us://login-callback';
+
+  /// On the phone, come back through the deep link; in the browser, back to the same page.
+  static String? get _redirect => kIsWeb ? null : redirectUrl;
+
+  @override
+  Future<void> signInWithGoogle() async {
+    await _client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: _redirect,
+      authScreenLaunchMode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
+    );
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) =>
+      _client.auth.resetPasswordForEmail(email, redirectTo: _redirect);
+
+  @override
+  Stream<void> get passwordRecovery =>
+      _client.auth.onAuthStateChange.where((s) => s.event == AuthChangeEvent.passwordRecovery);
+
+  @override
+  Future<void> updatePassword(String password) =>
+      _client.auth.updateUser(UserAttributes(password: password));
 
   @override
   Future<void> signOut() => _client.auth.signOut();
