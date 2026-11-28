@@ -4,12 +4,14 @@ import '../l10n/app_localizations.dart';
 
 import '../language.dart';
 import '../theme.dart';
+import '../updates.dart';
 import 'password_field.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.auth, required this.language});
+  const AuthScreen({super.key, required this.auth, required this.language, required this.updates});
   final AuthRepository auth;
   final LanguageController language;
+  final UpdateService updates;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -191,6 +193,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     icon: const Icon(Icons.account_circle_outlined),
                     label: Text(l.continueWithGoogle),
                   ),
+                  const SizedBox(height: 24),
+                  VersionText(updates: widget.updates),
                 ],
               ),
             ),

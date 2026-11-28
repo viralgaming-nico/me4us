@@ -8,12 +8,14 @@ import 'package:flutter/material.dart';
 import 'l10n/app_localizations.dart';
 import 'language.dart';
 import 'reminders.dart';
+import 'updates.dart';
 
 import 'screens/auth_screen.dart';
 import 'screens/doors_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/new_password_screen.dart';
 import 'screens/pairing_screen.dart';
+import 'screens/settings_screen.dart';
 import 'theme.dart';
 
 /// Builds the signed-in person's own Me repository.
@@ -28,6 +30,7 @@ class Me4UsApp extends StatelessWidget {
     required this.couple,
     required this.reminders,
     required this.language,
+    required this.updates,
   });
 
   final AuthRepository auth;
@@ -36,6 +39,7 @@ class Me4UsApp extends StatelessWidget {
   final CoupleRepository couple;
   final ReminderScheduler reminders;
   final LanguageController language;
+  final UpdateService updates;
 
   @override
   Widget build(BuildContext context) {
@@ -52,13 +56,18 @@ class Me4UsApp extends StatelessWidget {
           CoupleLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: SessionGate(
-          auth: auth,
-          unions: unions,
-          meFor: meFor,
-          couple: couple,
-          reminders: reminders,
-          language: language,
+        // Checked on every launch, signed in or not, so an old build always learns of a new one.
+        home: UpdateOnLaunch(
+          updates: updates,
+          child: SessionGate(
+            auth: auth,
+            unions: unions,
+            meFor: meFor,
+            couple: couple,
+            reminders: reminders,
+            language: language,
+            updates: updates,
+          ),
         ),
       ),
     );
@@ -76,6 +85,7 @@ class SessionGate extends StatefulWidget {
     required this.couple,
     required this.reminders,
     required this.language,
+    required this.updates,
   });
 
   final AuthRepository auth;
@@ -84,6 +94,7 @@ class SessionGate extends StatefulWidget {
   final CoupleRepository couple;
   final ReminderScheduler reminders;
   final LanguageController language;
+  final UpdateService updates;
 
   @override
   State<SessionGate> createState() => _SessionGateState();
@@ -115,7 +126,7 @@ class _SessionGateState extends State<SessionGate> {
       stream: auth.authState,
       builder: (context, snap) {
         final user = snap.data;
-        if (user == null) return AuthScreen(auth: auth, language: widget.language);
+        if (user == null) return AuthScreen(auth: auth, language: widget.language, updates: widget.updates);
         if (_recovering) {
           return NewPasswordScreen(auth: auth, onDone: () => setState(() => _recovering = false));
         }
@@ -126,6 +137,8 @@ class _SessionGateState extends State<SessionGate> {
           me: widget.meFor(user.uid),
           couple: widget.couple,
           reminders: widget.reminders,
+          language: widget.language,
+          updates: widget.updates,
           onSignOut: auth.signOut,
         );
       },
@@ -144,6 +157,8 @@ class MainShell extends StatefulWidget {
     required this.onSignOut,
     required this.couple,
     required this.reminders,
+    required this.language,
+    required this.updates,
   });
 
   final AuthUser user;
@@ -152,6 +167,8 @@ class MainShell extends StatefulWidget {
   final VoidCallback onSignOut;
   final CoupleRepository couple;
   final ReminderScheduler reminders;
+  final LanguageController language;
+  final UpdateService updates;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -169,7 +186,20 @@ class _MainShellState extends State<MainShell> {
         children: [
           MeScreen(
             repo: widget.me,
-            actions: [TextButton(onPressed: widget.onSignOut, child: Text(l.signOut))],
+            actions: [
+              IconButton(
+                key: const Key('open-settings'),
+                tooltip: l.settings,
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => SettingsScreen(
+                    updates: widget.updates,
+                    language: widget.language,
+                    onSignOut: widget.onSignOut,
+                  ),
+                )),
+              ),
+            ],
           ),
           UnionGate(
             user: widget.user,

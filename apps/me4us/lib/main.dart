@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'language.dart';
 import 'reminders.dart';
+import 'updates.dart';
 import 'supabase_config.dart';
 
 Future<void> main() async {
@@ -22,5 +23,6 @@ Future<void> main() async {
     couple: SupabaseCoupleRepository(client),
     reminders: PhoneReminders(),
     language: language,
+    updates: PhoneUpdates(),
   ));
 }

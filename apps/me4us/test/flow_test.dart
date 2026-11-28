@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:me4us/app.dart';
 import 'package:me4us/language.dart';
 import 'package:me4us/reminders.dart';
+import 'package:me4us/updates.dart';
 
 class FakeAuth implements AuthRepository {
   FakeAuth({this._user});
@@ -175,6 +176,20 @@ class LockedCouple implements CoupleRepository {
   Future<void> markRead(String nudgeId) async {}
 }
 
+/// Installed 1.0.1 (2), nothing newer published.
+class StaticUpdates implements UpdateService {
+  @override
+  bool get supported => false;
+  @override
+  Future<AppVersion> current() async => const AppVersion('1.0.1', 2);
+  @override
+  Future<ReleaseInfo?> latest() async => null;
+  @override
+  Stream<UpdateProgress> install(ReleaseInfo release) => const Stream.empty();
+  @override
+  Future<void> deleteOldDownloads() async {}
+}
+
 class NoReminders implements ReminderScheduler {
   @override
   Future<void> replaceAll(List<ReminderAlert> alerts) async {}
@@ -206,7 +221,7 @@ Future<void> openUs(WidgetTester t) async {
 Future<void> pumpApp(WidgetTester t, FakeAuth auth, FakeUnions unions, {Locale? locale, LanguageController? language}) async {
   if (locale != null) t.platformDispatcher.localesTestValue = [locale];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
-  await t.pumpWidget(Me4UsApp(auth: auth, unions: unions, meFor: (_) => EmptyMe(), couple: LockedCouple(), reminders: NoReminders(), language: language ?? LanguageController()));
+  await t.pumpWidget(Me4UsApp(auth: auth, unions: unions, meFor: (_) => EmptyMe(), couple: LockedCouple(), reminders: NoReminders(), language: language ?? LanguageController(), updates: StaticUpdates()));
   await t.pumpAndSettle();
 }
 
@@ -456,5 +471,23 @@ void main() {
     expect(auth.newPassword, 'better-pass');
     expect(find.text('Choose a new password'), findsNothing);
     expect(find.text('Daily check-in'), findsOneWidget); // landed on Me
+  });
+
+  testWidgets('sign-in screen shows the app version', (t) async {
+    await pumpApp(t, FakeAuth(), FakeUnions(World(), 'a'));
+    await t.scrollUntilVisible(find.byKey(const Key('app-version')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Version 1.0.1 (2)'), findsOneWidget);
+  });
+
+  testWidgets('settings opens from Me and signs out', (t) async {
+    final world = World();
+    final u = FakeUnions(world, 'a');
+    await pumpApp(t, FakeAuth(user: const AuthUser(uid: 'a')), u);
+    await t.tap(find.byKey(const Key('open-settings')));
+    await t.pumpAndSettle();
+    expect(find.text('Version 1.0.1 (2)'), findsOneWidget);
+    await t.tap(find.text('Sign out'));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
   });
 }

@@ -254,4 +254,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newPasswordFailed => 'Couldn\'t save the new password. Try again.';
+
+  @override
+  String get updateTitle => 'Update available';
+
+  @override
+  String updateBody(String version) {
+    return 'Version $version is ready. Update now?';
+  }
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateNow => 'Update';
+
+  @override
+  String get updateDownloading => 'Downloading update…';
+
+  @override
+  String get updateFailed => 'Update failed';
+
+  @override
+  String get updateFailedBody =>
+      'Couldn\'t download or install the update. Check your connection and try again from Settings.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get appVersion => 'App version';
+
+  @override
+  String get checkForUpdates => 'Check for updates';
+
+  @override
+  String get upToDate => 'You have the latest version.';
+
+  @override
+  String get updateCheckFailed =>
+      'Couldn\'t check for updates. Check your connection.';
 }
