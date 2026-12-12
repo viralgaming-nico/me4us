@@ -415,7 +415,16 @@ describe('send_nudge', () => {
 });
 
 describe('ping (keep-awake)', () => {
-  it('anyone can call it; it returns true and nothing else', async () => {
+  it('anyone can call it; each call writes the heartbeat row', async () => {
     assert.equal((await run(null, 'select public.ping() as p')).rows[0].p, true);
+    assert.equal((await run(null, 'select public.ping() as p')).rows[0].p, true);
+    const r = (await admin.query('select pings from public.keepalive')).rows;
+    assert.equal(r.length, 1);
+    assert.equal(Number(r[0].pings), 2);
+  });
+  it('the heartbeat table itself is closed to clients', async () => {
+    await denied(null, 'select * from public.keepalive');
+    await denied(U, 'select * from public.keepalive');
+    await denied(U, 'update public.keepalive set pings = 0');
   });
 });
