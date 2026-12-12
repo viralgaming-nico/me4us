@@ -52,10 +52,14 @@ function b64url(data: Uint8Array | string): string {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function pemToDer(pem: string): Uint8Array {
+/** PEM private key -> DER bytes, as a plain ArrayBuffer (what crypto.subtle.importKey types accept). */
+function pemToDer(pem: string): ArrayBuffer {
   const b64 = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
   const raw = atob(b64);
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  const out = new ArrayBuffer(raw.length);
+  const view = new Uint8Array(out);
+  for (let i = 0; i < raw.length; i++) view[i] = raw.charCodeAt(i);
+  return out;
 }
 
 let cached: { token: string; until: number } | null = null;
