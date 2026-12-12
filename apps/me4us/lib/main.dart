@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'language.dart';
+import 'push.dart';
 import 'reminders.dart';
 import 'updates.dart';
 import 'supabase_config.dart';
@@ -24,5 +25,6 @@ Future<void> main() async {
     reminders: PhoneReminders(),
     language: language,
     updates: PhoneUpdates(),
+    push: PhonePush(client),
   ));
 }

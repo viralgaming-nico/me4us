@@ -7,6 +7,7 @@ import 'package:feat_me/feat_me.dart';
 import 'package:flutter/material.dart';
 import 'l10n/app_localizations.dart';
 import 'language.dart';
+import 'push.dart';
 import 'reminders.dart';
 import 'updates.dart';
 
@@ -31,6 +32,7 @@ class Me4UsApp extends StatelessWidget {
     required this.reminders,
     required this.language,
     required this.updates,
+    required this.push,
   });
 
   final AuthRepository auth;
@@ -40,6 +42,7 @@ class Me4UsApp extends StatelessWidget {
   final ReminderScheduler reminders;
   final LanguageController language;
   final UpdateService updates;
+  final PushService push;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +70,7 @@ class Me4UsApp extends StatelessWidget {
             reminders: reminders,
             language: language,
             updates: updates,
+            push: push,
           ),
         ),
       ),
@@ -86,6 +90,7 @@ class SessionGate extends StatefulWidget {
     required this.reminders,
     required this.language,
     required this.updates,
+    required this.push,
   });
 
   final AuthRepository auth;
@@ -95,6 +100,7 @@ class SessionGate extends StatefulWidget {
   final ReminderScheduler reminders;
   final LanguageController language;
   final UpdateService updates;
+  final PushService push;
 
   @override
   State<SessionGate> createState() => _SessionGateState();
@@ -130,7 +136,11 @@ class _SessionGateState extends State<SessionGate> {
         if (_recovering) {
           return NewPasswordScreen(auth: auth, onDone: () => setState(() => _recovering = false));
         }
-        return MainShell(
+        // Push is registered for whoever is signed in, and removed before they sign out.
+        return PushSync(
+          key: ValueKey('push-${user.uid}'),
+          push: widget.push,
+          child: MainShell(
           key: ValueKey(user.uid),
           user: user,
           unions: widget.unions,
@@ -139,7 +149,11 @@ class _SessionGateState extends State<SessionGate> {
           reminders: widget.reminders,
           language: widget.language,
           updates: widget.updates,
-          onSignOut: auth.signOut,
+          onSignOut: () async {
+            await widget.push.signingOut();
+            await auth.signOut();
+          },
+          ),
         );
       },
     );

@@ -8,8 +8,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:me4us/app.dart';
 import 'package:me4us/language.dart';
+import 'package:me4us/push.dart';
 import 'package:me4us/reminders.dart';
 import 'package:me4us/updates.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeAuth implements AuthRepository {
   FakeAuth({this._user});
@@ -190,6 +192,16 @@ class StaticUpdates implements UpdateService {
   Future<void> deleteOldDownloads() async {}
 }
 
+class RecordingPush implements PushService {
+  final log = <String>[];
+  @override
+  Future<void> signedIn(String languageCode) async => log.add('in:$languageCode');
+  @override
+  Future<void> languageChanged(String languageCode) async => log.add('lang:$languageCode');
+  @override
+  Future<void> signingOut() async => log.add('out');
+}
+
 class NoReminders implements ReminderScheduler {
   @override
   Future<void> replaceAll(List<ReminderAlert> alerts) async {}
@@ -218,10 +230,10 @@ Future<void> openUs(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-Future<void> pumpApp(WidgetTester t, FakeAuth auth, FakeUnions unions, {Locale? locale, LanguageController? language}) async {
+Future<void> pumpApp(WidgetTester t, FakeAuth auth, FakeUnions unions, {Locale? locale, LanguageController? language, RecordingPush? push}) async {
   if (locale != null) t.platformDispatcher.localesTestValue = [locale];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
-  await t.pumpWidget(Me4UsApp(auth: auth, unions: unions, meFor: (_) => EmptyMe(), couple: LockedCouple(), reminders: NoReminders(), language: language ?? LanguageController(), updates: StaticUpdates()));
+  await t.pumpWidget(Me4UsApp(auth: auth, unions: unions, meFor: (_) => EmptyMe(), couple: LockedCouple(), reminders: NoReminders(), language: language ?? LanguageController(), updates: StaticUpdates(), push: push ?? RecordingPush()));
   await t.pumpAndSettle();
 }
 
@@ -233,6 +245,9 @@ Future<void> signIn(WidgetTester t, String who, {String password = 'secret1'}) a
 }
 
 void main() {
+  // Fake phone storage for the saved language (otherwise saving never completes in tests).
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('wrong password shows a message and stays on sign in', (t) async {
     final world = World();
     await pumpApp(t, FakeAuth(), FakeUnions(world, 'a'));
@@ -490,4 +505,24 @@ void main() {
     await t.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, 'Sign in'), findsOneWidget);
   });
+
+  testWidgets('push: registered at sign-in, language kept in step, removed before sign-out', (t) async {
+    final push = RecordingPush();
+    final lang = LanguageController();
+    final auth = FakeAuth();
+    await pumpApp(t, auth, FakeUnions(World(), 'a'), push: push, language: lang);
+    expect(push.log, isEmpty); // nothing while signed out
+    await signIn(t, 'a');
+    expect(push.log, ['in:en']);
+    await lang.choose('es');
+    await t.pumpAndSettle();
+    expect(push.log.last, 'lang:es');
+    await t.tap(find.byKey(const Key('open-settings')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cerrar sesión'));
+    await t.pumpAndSettle();
+    expect(push.log.last, 'out');
+    expect(auth.currentUser, isNull);
+  });
 }
+

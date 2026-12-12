@@ -62,10 +62,15 @@ class SupabaseCoupleRepository implements CoupleRepository {
       .order('at', ascending: false)
       .map((rows) => [for (final r in rows) Nudge.fromRow(r)]);
 
+  /// Through the send-nudge Edge Function: it runs send_nudge as this person (same limits and
+  /// opt-in checks) and then pushes to the recipient's phones.
   @override
   Future<NudgeResult> sendNudge(String toUid, NudgeKind kind, {String? text}) async {
-    final rows = await _client.rpc('send_nudge', params: {'p_to': toUid, 'p_kind': kind.name, 'p_text': text});
-    return nudgeResultOf(((rows as List).first as Map)['status']);
+    final res = await _client.functions.invoke(
+      'send-nudge',
+      body: {'to': toUid, 'kind': kind.name, 'text': text},
+    );
+    return nudgeResultOf((res.data as Map?)?['status']);
   }
 
   @override
