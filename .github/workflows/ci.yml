@@ -1,0 +1,79 @@
+# Runs on every pull request and push to main:
+#  - the CLAUDE.md rule that apps/me4us never depends on *_intense packages
+#  - flutter analyze + every Flutter package's tests
+#  - the database tests (RLS, functions) on embedded Postgres
+#  - Edge Function type-check and unit tests (Deno)
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No *_intense dependencies in apps/me4us
+        run: python3 tools/check_no_intense.py
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9  # same as the dev machine
+          cache: true
+
+      - name: Get packages (Dart workspace)
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test every package that has tests
+        run: |
+          status=0
+          for dir in apps/me4us packages/*; do
+            if [ -d "$dir/test" ]; then
+              echo "::group::$dir"
+              (cd "$dir" && flutter test) || status=1
+              echo "::endgroup::"
+            fi
+          done
+          exit $status
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check and test Edge Functions
+        run: |
+          deno check supabase/functions/*/index.ts
+          deno test supabase/functions
+
+  database:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: supabase/tests/package-lock.json
+      - run: npm ci
+      - run: npm test
