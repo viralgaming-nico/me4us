@@ -428,3 +428,34 @@ describe('ping (keep-awake)', () => {
     await denied(U, 'update public.keepalive set pings = 0');
   });
 });
+
+describe('push tokens and language', () => {
+  const tokens = async (uid) => (await admin.query('select fcm_tokens from public.profiles where id = $1', [uid])).rows[0].fcm_tokens;
+
+  it('register dedupes, keeps newest last, caps at 5', async () => {
+    for (const t of ['a', 'b', 'a', 'c', 'd', 'e', 'f']) {
+      await ok(U, 'select public.register_push_token($1)', [t]);
+    }
+    // a, b, a(moves to end), c, d, e, f -> [b, a, c, d, e, f] -> newest 5
+    assert.deepEqual(await tokens(U), ['a', 'c', 'd', 'e', 'f']);
+  });
+  it('blank tokens are ignored; unregister removes only that token', async () => {
+    await ok(U, 'select public.register_push_token($1)', ['t1']);
+    await ok(U, 'select public.register_push_token($1)', ['  ']);
+    await ok(U, 'select public.register_push_token($1)', ['t2']);
+    await ok(U, 'select public.unregister_push_token($1)', ['t1']);
+    assert.deepEqual(await tokens(U), ['t2']);
+  });
+  it('tokens are owner-only and no longer client-writable directly', async () => {
+    await ok(U, 'select public.register_push_token($1)', ['mine']);
+    await noRows(V, 'select fcm_tokens from public.profiles where id = $1', [U]);
+    await denied(U, `update public.profiles set fcm_tokens = '{x}' where id = $1`, [U]);
+    await denied(null, `select public.register_push_token('x')`);
+  });
+  it('locale: own only, en or es', async () => {
+    await ok(U, `update public.profiles set locale = 'es' where id = $1`, [U]);
+    await noRows(V, `update public.profiles set locale = 'en' where id = $1`, [U]);
+    await denied(U, `update public.profiles set locale = 'fr' where id = $1`, [U]);
+    assert.equal((await admin.query('select locale from public.profiles where id = $1', [U])).rows[0].locale, 'es');
+  });
+});
