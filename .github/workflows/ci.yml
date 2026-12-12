@@ -2,6 +2,7 @@
 #  - the CLAUDE.md rule that apps/me4us never depends on *_intense packages
 #  - flutter analyze + every Flutter package's tests
 #  - the database tests (RLS, functions) on embedded Postgres
+#  - Edge Function type-check and unit tests (Deno)
 name: CI
 
 on:
@@ -49,6 +50,18 @@ jobs:
             fi
           done
           exit $status
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check and test Edge Functions
+        run: |
+          deno check supabase/functions/*/index.ts
+          deno test supabase/functions
 
   database:
     runs-on: ubuntu-latest
